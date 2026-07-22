@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>블리치 소울 레조넌스 버프/스탯/데미지 계산기</title>
+  <style>
+    :root {
+      --bg-color: #121214;
+      --card-bg: #1e1e24;
+      --accent-color: #ff6b00; /* 블리치 주황색 */
+      --core-color: #a855f7;  /* 핵심각인 보라색 */
+      --candy-color: #ffaa00; /* 별사탕 색상 */
+      --attack-color: #ef4444;/* 공격데이터 색상 */
+      --buff-color: #3b82f6;  /* 버프 색상 */
+      --damage-color: #10b981;/* 데미지 색상 */
+      --stat-bg: #181820;     /* 최종스탯 배경색 */
+      --text-color: #e1e1e6;
+      --text-dim: #a0a0b0;
+      --border-color: #2e2e38;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 24px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border-color);
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 span {
+      color: var(--accent-color);
+    }
+
+    .btn {
+      background-color: var(--accent-color);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background-color: #e05e00;
+    }
+
+    .btn-secondary {
+      background-color: #3a3a46;
+      color: var(--text-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: #4a4a58;
+    }
+
+    .card-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .btn-action {
+      flex: 1;
+      padding: 8px 2px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .btn-attack {
+      background-color: #2b1f24;
+      color: #f87171;
+      border: 1px solid #7f1d1d;
+    }
+    .btn-attack:hover { background-color: #450a0a; color: #fca5a5; }
+
+    .btn-buff {
+      background-color: #1e293b;
+      color: #60a5fa;
+      border: 1px solid #1e3a8a;
+    }
+    .btn-buff:hover { background-color: #1e1b4b; color: #93c5fd; }
+
+    .btn-calc {
+      background-color: #064e3b;
+      color: #6ee7b7;
+      border: 1px solid #047857;
+    }
+    .btn-calc:hover { background-color: #022c22; color: #a7f3d0; }
+
+    .btn-edit-imprint {
+      background-color: #262014;
+      color: #fcd34d;
+      border: 1px solid #78350f;
+    }
+    .btn-edit-imprint:hover { background-color: #451a03; color: #fef08a; }
+
+    .btn-copy {
+      background-color: #27213b;
+      color: #c4b5fd;
+      border: 1px solid #6d28d9;
+    }
+    .btn-copy:hover { background-color: #3b1c68; color: #ddd6fe; }
+
+    .btn-compare {
+      background-color: #15313a;
+      color: #67e8f9;
+      border: 1px solid #0e7490;
+    }
+    .btn-compare:hover { background-color: #164e63; color: #a5f3fc; }
+
+    .compare-result {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      background: #16161a;
+      border: 1px solid #334155;
+    }
+    .compare-summary { color: #e2e8f0; font-weight: bold; margin-bottom: 10px; }
+    .compare-item { padding: 8px 0; border-top: 1px solid #2e2e38; font-size: 0.82rem; }
+    .compare-item:first-of-type { border-top: none; }
+    .compare-up { color: #6ee7b7; }
+    .compare-down { color: #fca5a5; }
+    .compare-note { color: var(--text-dim); font-size: 0.75rem; margin-top: 10px; line-height: 1.45; }
+
+    /* 캐릭터 카드 목록 */
+    .character-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .character-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-right: 20px;
+    }
+
+    .character-name {
+      font-size: 1.15rem;
+      font-weight: bold;
+    }
+
+    .type-badge {
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background-color: #2b2d3a;
+      color: var(--accent-color);
+      border: 1px solid var(--accent-color);
+      font-weight: bold;
+    }
+
+    /* 최종 스탯 요약 박스 */
+    .final-stats-box {
+      background-color: var(--stat-bg);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .final-stats-title {
+      font-size: 0.82rem;
+      color: #38bdf8;
+      font-weight: bold;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+    }
+
+    .final-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 10px;
+      font-size: 0.75rem;
+    }
+
+    .stat-item {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-dim);
+    }
+
+    .stat-item .val {
+      color: #ffffff;
+      font-weight: bold;
+    }
+
+    .stat-item.highlight .val {
+      color: #38bdf8;
+    }
+
+    .stat-item.status-highlight .val {
+      color: #a7f3d0;
+    }
+
+    /* 핵심 각인 카드 박스 */
+    .core-imprint-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background-color: #1a1625;
+      border: 1px solid #4c2882;
+      border-radius: 6px;
+    }
+
+    .core-title {
+      font-size: 0.8rem;
+      color: var(--core-color);
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .core-stats {
+      font-size: 0.73rem;
+      color: #d8c3f8;
+      line-height: 1.4;
+    }
+
+    /* 공격 데이터 박스 */
+    .attack-data-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background-color: #1c1416;
+      border: 1px solid #5c1d24;
+      border-radius: 6px;
+    }
+
+    .attack-title {
+      font-size: 0.8rem;
+      color: var(--attack-color);
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .attack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .attack-item {
+      font-size: 0.78rem;
+      background-color: #2a1619;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fca5a5;
+    }
+
+    /* 버프 데이터 박스 */
+    .buff-data-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background-color: #111827;
+      border: 1px solid #1e3a8a;
+      border-radius: 6px;
+    }
+
+    .buff-title {
+      font-size: 0.8rem;
+      color: var(--buff-color);
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .buff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .buff-item {
+      font-size: 0.78rem;
+      background-color: #1e293b;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #93c5fd;
+    }
+
+    /* 피해량 및 1분 실계측 결과 박스 */
+    .damage-result-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background-color: #062016;
+      border: 1px solid #047857;
+      border-radius: 6px;
+    }
+
+    .damage-title {
+      font-size: 0.8rem;
+      color: var(--damage-color);
+      font-weight: bold;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dps-summary {
+      background-color: #0b3a27;
+      border: 1px solid #10b981;
+      padding: 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+
+    .dps-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .dps-val {
+      color: #34d399;
+      font-weight: bold;
+    }
+
+    .damage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .damage-item {
+      font-size: 0.75rem;
+      background-color: #0b3222;
+      padding: 6px 8px;
+      border-radius: 4px;
+      color: #a7f3d0;
+    }
+
+    .damage-item .skill-header {
+      font-weight: bold;
+      margin-bottom: 2px;
+      color: #10b981;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .damage-item .val-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .damage-item .crit-val {
+      color: #facc15;
+      font-weight: bold;
+    }
+
+    .item-delete-btn {
+      background: none;
+      border: none;
+      color: #999;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-left: 6px;
+    }
+
+    .item-delete-btn:hover {
+      color: #ff4d4d;
+    }
+
+    .imprint-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    .imprint-title {
+      font-size: 0.85rem;
+      color: var(--accent-color);
+      font-weight: bold;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .imprint-slot-card {
+      background-color: #16161a;
+      padding: 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .imprint-slot-header {
+      font-size: 0.8rem;
+      color: var(--accent-color);
+      font-weight: bold;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .imprint-main-text {
+      font-size: 0.8rem;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .candy-text {
+      font-size: 0.73rem;
+      color: var(--candy-color);
+      font-weight: bold;
+      margin-bottom: 4px;
+      background-color: #262014;
+      padding: 3px 6px;
+      border-radius: 4px;
+      display: block;
+      line-height: 1.3;
+    }
+
+    .sub-stat-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 8px;
+      border-top: 1px dotted var(--border-color);
+      padding-top: 4px;
+      margin-top: 4px;
+    }
+
+    .sub-stat-item {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .fixed-stat {
+      color: #8888a0;
+      font-size: 0.75rem;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: none;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .delete-btn:hover {
+      color: #ff4d4d;
+    }
+
+    /* 모달 스타일 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background-color: var(--card-bg);
+      border-radius: 10px;
+      padding: 24px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: var(--text-dim);
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background-color: #121214;
+      color: white;
+      font-size: 0.95rem;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--accent-color);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .specific-attack-group {
+      background-color: #16161a;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px dashed var(--buff-color);
+      margin-top: 10px;
+      display: none;
+    }
+
+    .specific-attack-group.active {
+      display: block;
+    }
+
+    .imprint-options-group {
+      background-color: #16161a;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      margin-top: 10px;
+    }
+
+    .imprint-row {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .imprint-row:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .imprint-row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .imprint-row label {
+      font-size: 0.88rem;
+      color: var(--accent-color);
+      font-weight: bold;
+    }
+
+    .level-select {
+      width: auto !important;
+      padding: 4px 8px !important;
+      font-size: 0.8rem !important;
+    }
+
+    .fixed-info {
+      font-size: 0.75rem;
+      color: #888899;
+      margin-bottom: 6px;
+    }
+
+    .input-with-unit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .input-with-unit input {
+      flex: 1;
+      padding: 8px 10px;
+    }
+
+    .unit-badge {
+      font-size: 0.85rem;
+      color: var(--accent-color);
+      font-weight: bold;
+      width: 24px;
+      text-align: center;
+    }
+
+    .candy-container {
+      margin-top: 10px;
+      background-color: #1c1812;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #423218;
+    }
+
+    .candy-title {
+      font-size: 0.75rem;
+      color: var(--candy-color);
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .candy-preview {
+      font-size: 0.72rem;
+      color: #d1b88a;
+      margin-top: 4px;
+      font-style: italic;
+    }
+
+    .sub-options-container {
+      margin-top: 10px;
+      background-color: #1a1a20;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px dashed #2a2a35;
+    }
+
+    .sub-options-title {
+      font-size: 0.75rem;
+      color: #aaa;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .sub-option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sub-option-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sub-option-item select, .candy-container select {
+      padding: 6px;
+      font-size: 0.85rem;
+    }
+
+    .sub-option-item .input-with-unit input {
+      padding: 6px;
+      font-size: 0.85rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-dim);
+      background-color: var(--card-bg);
+      border-radius: 8px;
+      border: 1px dashed var(--border-color);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>BLEACH</span> 소울 레조넌스 계산기</h1>
+    <button class="btn" onclick="openModal()">+ 캐릭터 추가</button>
+  </header>
+
+  <main>
+    <div id="characterGrid" class="character-grid"></div>
+    <div id="emptyState" class="empty-state">
+      등록된 캐릭터가 없습니다. 상단의 '+ 캐릭터 추가' 버튼을 눌러 추가해 보세요!
+    </div>
+  </main>
+
+  <!-- 캐릭터 추가 / 각인 편집 모달 -->
+  <div id="charModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="modal-title" id="charModalTitle">새 캐릭터 추가</h2>
+      <input type="hidden" id="editingCharId" value="" />
+      
+      <div class="form-group" id="charNameGroup">
+        <label for="charName">캐릭터 이름</label>
+        <input type="text" id="charName" placeholder="예: 쿠로사키 이치고" />
+      </div>
+
+      <div class="form-group" id="charTypeGroup">
+        <label for="charType">타입</label>
+        <select id="charType">
+          <option value="영술">영술</option>
+          <option value="돌격">돌격</option>
+          <option value="백타">백타</option>
+          <option value="참술">참술</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="baseAtkGroup">
+        <label for="baseAtk">기본 공격력</label>
+        <input type="number" id="baseAtk" placeholder="예: 1200" />
+      </div>
+
+      <!-- 각인 옵션 선택 구역 -->
+      <div class="imprint-options-group">
+        
+        <!-- 1각인 -->
+        <div class="imprint-row">
+          <div class="imprint-row-header">
+            <label>1각인 옵션</label>
+            <select id="imprintLevel1" class="level-select" onchange="updateFixedStatText(1)">
+              <option value="25" selected>25렙</option>
+              <option value="30">30렙</option>
+            </select>
+          </div>
+          <div id="fixedText1" class="fixed-info">고정: 공격력 +543</div>
+          <select id="imprint1" onchange="updateUnitBadge(1)">
+            <option value="공격력(%)">랜덤: 공격력(%)</option>
+            <option value="영술 계열 피해 보너스">랜덤: 영술 계열 피해 보너스</option>
+            <option value="백타 계열 피해 보너스">랜덤: 백타 계열 피해 보너스</option>
+            <option value="돌격 계열 피해 보너스">랜덤: 돌격 계열 피해 보너스</option>
+            <option value="참술 계열 피해 보너스">랜덤: 참술 계열 피해 보너스</option>
+            <option value="HP(%)">랜덤: HP(%)</option>
+            <option value="방어력">랜덤: 방어력</option>
+          </select>
+          <div class="input-with-unit">
+            <input type="number" id="imprintVal1" step="0.1" placeholder="수치 입력" />
+            <span id="unit1" class="unit-badge">%</span>
+          </div>
+
+          <div class="candy-container">
+            <div class="candy-title">★ 별사탕 옵션</div>
+            <select id="candyOpt1" onchange="updateCandyPreview(1)"></select>
+            <div id="candyPreview1" class="candy-preview"></div>
+          </div>
+
+          <div class="sub-options-container">
+            <div class="sub-options-title">1각인 부옵션 (4개)</div>
+            <div class="sub-option-grid" id="subOptionsContainer1"></div>
+          </div>
+        </div>
+
+        <!-- 2각인 -->
+        <div class="imprint-row">
+          <div class="imprint-row-header">
+            <label>2각인 옵션</label>
+            <select id="imprintLevel2" class="level-select" onchange="updateFixedStatText(2)">
+              <option value="25" selected>25렙</option>
+              <option value="30">30렙</option>
+            </select>
+          </div>
+          <div id="fixedText2" class="fixed-info">고정: 방어력 +452</div>
+          <select id="imprint2" onchange="updateUnitBadge(2)">
+            <option value="치명타율">랜덤: 치명타율</option>
+            <option value="치명타 피해">랜덤: 치명타 피해</option>
+            <option value="공격력">랜덤: 공격력</option>
+            <option value="공격력(%)">랜덤: 공격력(%)</option>
+            <option value="HP">랜덤: HP</option>
+            <option value="HP(%)">랜덤: HP(%)</option>
+            <option value="방어력">랜덤: 방어력</option>
+            <option value="방어력(%)">랜덤: 방어력(%)</option>
+          </select>
+          <div class="input-with-unit">
+            <input type="number" id="imprintVal2" step="0.1" placeholder="수치 입력" />
+            <span id="unit2" class="unit-badge">%</span>
+          </div>
+
+          <div class="candy-container">
+            <div class="candy-title">★ 별사탕 옵션</div>
+            <select id="candyOpt2" onchange="updateCandyPreview(2)"></select>
+            <div id="candyPreview2" class="candy-preview"></div>
+          </div>
+
+          <div class="sub-options-container">
+            <div class="sub-options-title">2각인 부옵션 (4개)</div>
+            <div class="sub-option-grid" id="subOptionsContainer2"></div>
+          </div>
+        </div>
+
+        <!-- 3각인 -->
+        <div class="imprint-row">
+          <div class="imprint-row-header">
+            <label>3각인 옵션</label>
+            <select id="imprintLevel3" class="level-select" onchange="updateFixedStatText(3)">
+              <option value="25" selected>25렙</option>
+              <option value="30">30렙</option>
+            </select>
+          </div>
+          <div id="fixedText3" class="fixed-info">고정: HP +2,715</div>
+          <select id="imprint3" onchange="updateUnitBadge(3)">
+            <option value="공격력">랜덤: 공격력</option>
+            <option value="공격력(%)">랜덤: 공격력(%)</option>
+            <option value="방어력">랜덤: 방어력</option>
+            <option value="방어력(%)">랜덤: 방어력(%)</option>
+            <option value="HP">랜덤: HP</option>
+            <option value="HP(%)">랜덤: HP(%)</option>
+            <option value="필살기 충전 효율">랜덤: 필살기 충전 효율</option>
+            <option value="상태이상 피해 보너스">랜덤: 상태이상 피해 보너스</option>
+          </select>
+          <div class="input-with-unit">
+            <input type="number" id="imprintVal3" step="0.1" placeholder="수치 입력" />
+            <span id="unit3" class="unit-badge">pt</span>
+          </div>
+
+          <div class="candy-container">
+            <div class="candy-title">★ 별사탕 옵션</div>
+            <select id="candyOpt3" onchange="updateCandyPreview(3)"></select>
+            <div id="candyPreview3" class="candy-preview"></div>
+          </div>
+
+          <div class="sub-options-container">
+            <div class="sub-options-title">3각인 부옵션 (4개)</div>
+            <div class="sub-option-grid" id="subOptionsContainer3"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+        <button class="btn" onclick="saveCharacter()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공격 추가 모달 창 -->
+  <div id="attackModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="modal-title" id="attackModalTitle">⚔️ 공격 추가</h2>
+      <input type="hidden" id="targetCharId" />
+
+      <div class="form-group">
+        <label for="atkName">스킬/공격 이름</label>
+        <input type="text" id="atkName" placeholder="예: 평타 1분 누적, 전투스킬, 필살기 등" />
+      </div>
+
+      <div class="form-group">
+        <label for="atkType">공격 타입</label>
+        <select id="atkType">
+          <option value="필살기">필살기</option>
+          <option value="전투스킬">전투스킬</option>
+          <option value="일반공격">일반공격</option>
+          <option value="특수공격">특수공격</option>
+          <option value="상태이상">상태이상</option>
+          <option value="봉멸">봉멸</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="atkSingleVal">스킬 계수 (%)</label>
+        <input type="number" id="atkSingleVal" step="0.1" placeholder="예: 3600" />
+      </div>
+
+      <p style="font-size: 0.75rem; color: #a0a0b0; margin-top: -10px; margin-bottom: 16px;">
+        💡 스킬의 단일 계수만 등록합니다. 1분간 사용 횟수와 실계측 피해는 <strong>1분 실계측</strong>에서 입력하세요.
+      </p>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeAttackModal()">취소</button>
+        <button class="btn" onclick="saveAttackData()">공격 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1분 실계측 입력 모달 창 -->
+  <div id="measureModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="modal-title" id="measureModalTitle">⏱ 1분 실계측 입력</h2>
+      <input type="hidden" id="measureTargetCharId" />
+
+      <div class="form-group">
+        <label for="measureAttackSelect">공격 선택</label>
+        <select id="measureAttackSelect" onchange="updateMeasureAttackInfo()">
+          <option value="">-- 공격을 선택해주세요 --</option>
+        </select>
+      </div>
+
+      <div id="measureAttackInfo" style="display:none; font-size:0.85rem; color:#888; margin-bottom:12px; padding:8px; background-color:#16161a; border-radius:4px;">
+        <strong>선택된 공격:</strong> <span id="measureAttackName"></span><br>
+        <strong>기본 계수:</strong> <span id="measureAttackCoeff"></span>%
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="measureCount">1분간 적중 횟수</label>
+          <input type="number" id="measureCount" step="1" placeholder="예: 12" />
+        </div>
+        <div class="form-group">
+          <label for="measureDamage">실계측 데미지</label>
+          <input type="text" id="measureDamage" inputmode="decimal" autocomplete="off" placeholder="예: 203.51m / 1.2b" />
+        </div>
+      </div>
+
+      <p style="font-size: 0.75rem; color: #a0a0b0; margin-top: -10px; margin-bottom: 16px;">
+        💡 인게임 표기 그대로 입력할 수 있습니다. 예: <strong>203.51m</strong>, <strong>1.2b</strong>, <strong>859.1k</strong> (대소문자 무관)<br>
+        상태이상은 횟수를 입력하지 않아도 됩니다.
+      </p>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeMeasureModal()">취소</button>
+        <button class="btn" onclick="saveMeasureData()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 버프 선택 모달 창 -->
+  <div id="buffModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="modal-title" id="buffModalTitle">버프 선택</h2>
+      <input type="hidden" id="buffTargetCharId" />
+
+      <div class="form-group">
+        <label for="buffType">버프 종류</label>
+        <select id="buffType" onchange="toggleSpecificAttackGroup()">
+          <option value="계열피해증가">계열피해증가</option>
+          <option value="계열특화증가">계열특화증가</option>
+          <option value="공격력증가">공격력증가</option>
+          <option value="치명타율증가">치명타율증가</option>
+          <option value="치명타피해증가">치명타피해증가</option>
+          <option value="필살기피해증가">필살기피해증가</option>
+          <option value="전투스킬피해증가">전투스킬피해증가</option>
+          <option value="일반공격피해증가">일반공격피해증가</option>
+          <option value="특수공격피해증가">특수공격피해증가</option>
+          <option value="전장스킬피해증가">전장스킬피해증가</option>
+          <option value="상태이상피해증가">상태이상피해증가</option>
+          <option value="상태이상 특화">상태이상 특화</option>
+          <option value="모든피해증가">모든피해증가</option>
+          <option value="전 스킬 특화">전 스킬 특화(상태이상 제외)</option>
+          <option value="방어무시">방어무시</option>
+          <option value="특정공격 버프">특정공격 버프</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="buffName">버프 이름</label>
+        <input type="text" id="buffName" placeholder="예: 돌파1, 패시브A" />
+      </div>
+
+      <div id="specificAttackGroup" class="specific-attack-group">
+        <div class="form-group">
+          <label for="specificAtkTarget">대상 공격 스킬 선택</label>
+          <select id="specificAtkTarget"></select>
+        </div>
+        <div class="form-group">
+          <label for="specificAtkEffect">버프 효과 종류</label>
+          <select id="specificAtkEffect">
+            <option value="피해증가">피해증가</option>
+            <option value="치명타피해">치명타 피해</option>
+            <option value="방어무시">방어무시</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="buffVal">수치 (%)</label>
+        <input type="number" id="buffVal" step="0.1" placeholder="예: 20" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeBuffModal()">취소</button>
+        <button class="btn" onclick="saveBuffData()">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 적 방어력 설정 모달 -->
+  <div id="calcModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="modal-title" id="calcModalTitle">🎯 적 방어력 설정</h2>
+      <input type="hidden" id="calcTargetCharId" />
+
+      <div class="form-group">
+        <label for="targetDef">타겟(적) 방어력</label>
+        <input type="number" id="targetDef" placeholder="예: 1000" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeCalcModal()">취소</button>
+        <button class="btn" onclick="processDamageCalculation()">적용 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 세팅 비교 모달 -->
+  <div id="compareModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 class="modal-title">⇄ 세팅 비교</h2>
+      <div class="form-group">
+        <label for="compareBaseChar">실계측 기준 캐릭터</label>
+        <select id="compareBaseChar" onchange="updateCompareTargetOptions()"></select>
+      </div>
+      <div class="form-group">
+        <label for="compareTargetChar">비교할 세팅</label>
+        <select id="compareTargetChar"></select>
+      </div>
+      <p style="font-size:0.76rem; color:#a0a0b0; line-height:1.45; margin-bottom:16px;">
+        기준 캐릭터의 1분 실계측 기록을 바탕으로, 비교 세팅에서의 기술별·총 피해 변동률을 계산합니다.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeCompareModal()">취소</button>
+        <button class="btn" onclick="runSettingComparison()">비교하기</button>
+      </div>
+      <div id="compareResult"></div>
+    </div>
+  </div>
+
+  <script>
+    const IMPRINT_FIXED_TABLE = {
+      1: { 25: { name: '공격력', val: 543 }, 30: { name: '공격력', val: 630 } },
+      2: { 25: { name: '방어력', val: 452 }, 30: { name: '방어력', val: 525 } },
+      3: { 25: { name: 'HP', val: 2715 }, 30: { name: 'HP', val: 3150 } }
+    };
+
+    const CANDY_TABLE = {
+      "선택 안 함": "",
+      "일반공격": "일반공격 피해 30%",
+      "전투 스킬": "전투스킬 피해 30%",
+      "필살기": "필살기 피해 22.5%",
+      "특수공격": "특수공격 피해 22.5%",
+      "전장 스킬": "전장스킬 피해 22.5%",
+      "강화 피해": "모든공격 피해 9%",
+      "일반공격 강습": "일반공격 피해 40%",
+      "전투스킬 강습": "전투스킬 피해 40%",
+      "필살기 강습": "필살기 피해 30%",
+      "특수공격 강습": "특수공격 피해 30%",
+      "전장 스킬 극": "전장스킬 피해 22.5% 증가 + 시전 시 공격력 12% 피해",
+      "격화": "모든피해 12%"
+    };
+
+    const SUB_OPTION_LIST = [
+      "선택 안 함",
+      "필살기 충전 효율",
+      "공격력",
+      "치명타율",
+      "치명타 피해",
+      "공격력(%)",
+      "방어력",
+      "방어력(%)",
+      "HP",
+      "HP(%)",
+      "상태이상 피해 보너스"
+    ];
+
+    let characters = JSON.parse(localStorage.getItem('bleach_characters')) || [];
+
+    buildCandyOptionInputs();
+    buildSubOptionInputs();
+    renderCharacters();
+
+    function buildCandyOptionInputs() {
+      const candyKeys = Object.keys(CANDY_TABLE);
+      const candyHtml = candyKeys.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+      [1, 2, 3].forEach(slotNum => {
+        document.getElementById(`candyOpt${slotNum}`).innerHTML = candyHtml;
+      });
+    }
+
+    function updateCandyPreview(slotNum) {
+      const selected = document.getElementById(`candyOpt${slotNum}`).value;
+      const previewEl = document.getElementById(`candyPreview${slotNum}`);
+      if (selected && selected !== '선택 안 함') {
+        previewEl.innerText = `효과: ${CANDY_TABLE[selected]}`;
+      } else {
+        previewEl.innerText = '';
+      }
+    }
+
+    function buildSubOptionInputs() {
+      [1, 2, 3].forEach(slotNum => {
+        const container = document.getElementById(`subOptionsContainer${slotNum}`);
+        container.innerHTML = '';
+        for (let subIdx = 1; subIdx <= 4; subIdx++) {
+          const itemDiv = document.createElement('div');
+          itemDiv.className = 'sub-option-item';
+
+          let optionsHtml = SUB_OPTION_LIST.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+
+          itemDiv.innerHTML = `
+            <select id="subOpt_${slotNum}_${subIdx}" onchange="updateSubUnitBadge(${slotNum}, ${subIdx})">
+              ${optionsHtml}
+            </select>
+            <div class="input-with-unit">
+              <input type="number" id="subVal_${slotNum}_${subIdx}" step="0.1" placeholder="수치" />
+              <span id="subUnit_${slotNum}_${subIdx}" class="unit-badge">pt</span>
+            </div>
+          `;
+          container.appendChild(itemDiv);
+        }
+      });
+    }
+
+    function isPercentOption(optName) {
+      if (!optName || optName === '선택 안 함') return false;
+      if (optName.includes('%')) return true;
+      if (optName.includes('피해 보너스')) return true;
+      if (optName === '필살기 충전 효율') return true;
+      if (optName.includes('치명타')) return true;
+      return false;
+    }
+
+    function openModal() {
+      document.getElementById('charModalTitle').innerText = '새 캐릭터 추가';
+      document.getElementById('editingCharId').value = '';
+      document.getElementById('charNameGroup').style.display = 'block';
+      document.getElementById('charTypeGroup').style.display = 'block';
+      document.getElementById('baseAtkGroup').style.display = 'block';
+      clearForm();
+      document.getElementById('charModal').classList.add('active');
+    }
+
+    function openEditImprintModal(charId) {
+      const char = characters.find(c => c.id === charId);
+      if (!char) return;
+
+      document.getElementById('charModalTitle').innerText = `${char.name} - 각인 편집`;
+      document.getElementById('editingCharId').value = charId;
+      
+      document.getElementById('charNameGroup').style.display = 'none';
+      document.getElementById('charTypeGroup').style.display = 'none';
+      document.getElementById('baseAtkGroup').style.display = 'none';
+
+      clearForm();
+
+      if (char.imprint) {
+        [1, 2, 3].forEach(slotNum => {
+          const slot = char.imprint[`slot${slotNum}`];
+          if (slot) {
+            document.getElementById(`imprintLevel${slotNum}`).value = slot.level;
+            document.getElementById(`imprint${slotNum}`).value = slot.optName;
+            document.getElementById(`imprintVal${slotNum}`).value = slot.optVal;
+            if (slot.candy) {
+              document.getElementById(`candyOpt${slotNum}`).value = slot.candy.optName;
+            }
+
+            if (slot.subStats) {
+              slot.subStats.forEach((sub, idx) => {
+                const subIdx = idx + 1;
+                if (subIdx <= 4) {
+                  document.getElementById(`subOpt_${slotNum}_${subIdx}`).value = sub.optName;
+                  document.getElementById(`subVal_${slotNum}_${subIdx}`).value = sub.optVal;
+                }
+              });
+            }
+          }
+        });
+
+        [1, 2, 3].forEach(num => {
+          updateFixedStatText(num);
+          updateUnitBadge(num);
+          updateCandyPreview(num);
+          for (let s = 1; s <= 4; s++) updateSubUnitBadge(num, s);
+        });
+      }
+
+      document.getElementById('charModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('charModal').classList.remove('active');
+      clearForm();
+    }
+
+    function openAttackModal(charId) {
+      const targetChar = characters.find(c => c.id === charId);
+      if (!targetChar) return;
+
+      document.getElementById('targetCharId').value = charId;
+      document.getElementById('attackModalTitle').innerText = `⚔️ ${targetChar.name} - 공격 추가`;
+      document.getElementById('attackModal').classList.add('active');
+    }
+
+    function closeAttackModal() {
+      document.getElementById('attackModal').classList.remove('active');
+      document.getElementById('targetCharId').value = '';
+      document.getElementById('atkName').value = '';
+      document.getElementById('atkSingleVal').value = '';
+    }
+
+    function saveAttackData() {
+      const charId = parseInt(document.getElementById('targetCharId').value, 10);
+      const type = document.getElementById('atkType').value;
+      const name = document.getElementById('atkName').value.trim();
+      const singleVal = parseFloat(document.getElementById('atkSingleVal').value);
+
+      if (!name) {
+        alert('스킬 이름을 입력해 주세요.');
+        return;
+      }
+      if (isNaN(singleVal) || singleVal <= 0) {
+        alert('올바른 계수 수치를 입력해 주세요.');
+        return;
+      }
+
+      const targetChar = characters.find(c => c.id === charId);
+      if (targetChar) {
+        if (!targetChar.attackList) targetChar.attackList = [];
+
+        targetChar.attackList.push({
+          id: Date.now(),
+          type: type,
+          name: name,
+          singleVal: singleVal,
+          val: singleVal
+        });
+
+        localStorage.setItem('bleach_characters', JSON.stringify(characters));
+        renderCharacters();
+        closeAttackModal();
+      }
+    }
+
+    function deleteAttackData(charId, attackId) {
+      const targetChar = characters.find(c => c.id === charId);
+      if (targetChar && targetChar.attackList) {
+        targetChar.attackList = targetChar.attackList.filter(a => a.id !== attackId);
+        localStorage.setItem('bleach_characters', JSON.stringify(characters));
+        renderCharacters();
+      }
+    }
+
+    /* 1분 실계측 입력 모달 */
+    function openMeasureModal(charId) {
+      const targetChar = characters.find(c => c.id === charId);
+      if (!targetChar) return;
+
+      document.getElementById('measureTargetCharId').value = charId;
+      document.getElementById('measureModalTitle').innerText = `⏱ ${targetChar.name} - 1분 실계측 입력`;
+
+      const select = document.getElementById('measureAttackSelect');
+      select.innerHTML = '<option value="">-- 공격을 선택해주세요 --</option>';
+      
+      if (targetChar.attackList && targetChar.attackList.length > 0) {
+        targetChar.attackList.forEach(atk => {
+          const opt = document.createElement('option');
+          opt.value = atk.id;
+          opt.innerText = `[${atk.type}] ${atk.name} (${atk.val}%)`;
+          select.appendChild(opt);
+        });
+      }
+
+      document.getElementById('measureAttackInfo').style.display = 'none';
+      document.getElementById('measureCount').value = '';
+      document.getElementById('measureDamage').value = '';
+      document.getElementById('measureModal').classList.add('active');
+    }
+
+    function closeMeasureModal() {
+      document.getElementById('measureModal').classList.remove('active');
+    }
+
+    // 인게임 피해 표기(k / m / b)를 실제 숫자로 변환한다.
+    function parseDamageValue(rawValue) {
+      if (typeof rawValue === 'number') return Number.isFinite(rawValue) ? rawValue : NaN;
+      const normalized = String(rawValue || '').trim().toLowerCase().replace(/,/g, '').replace(/\s/g, '');
+      const match = normalized.match(/^([0-9]+(?:\.[0-9]+)?)([kmb])?$/);
+      if (!match) return NaN;
+
+      const unitMultiplier = { k: 1e3, m: 1e6, b: 1e9 };
+      return Number(match[1]) * (unitMultiplier[match[2]] || 1);
+    }
+
+    // 큰 피해량을 인게임과 같은 축약 단위로 표시한다.
+    function formatDamageValue(value) {
+      if (!Number.isFinite(value)) return '-';
+      const units = [
+        { suffix: 'b', value: 1e9 },
+        { suffix: 'm', value: 1e6 },
+        { suffix: 'k', value: 1e3 }
+      ];
+      const unit = units.find(item => Math.abs(value) >= item.value);
+      if (!unit) return Math.round(value).toLocaleString();
+
+      const compact = (value / unit.value).toFixed(2).replace(/\.00$/, '').replace(/(\.[0-9])0$/, '$1');
+      return `${compact}${unit.suffix}`;
+    }
+
+    function updateMeasureAttackInfo() {
+      const charId = parseInt(document.getElementById('measureTargetCharId').value, 10);
+      const atkId = parseInt(document.getElementById('measureAttackSelect').value, 10);
+      const targetChar = characters.find(c => c.id === charId);
+
+      if (!targetChar || !atkId) {
+        document.getElementById('measureAttackInfo').style.display = 'none';
+        return;
+      }
+
+      const attack = targetChar.attackList.find(a => a.id === atkId);
+      if (attack) {
+        document.getElementById('measureAttackName').innerText = `[${attack.type}] ${attack.name}`;
+        document.getElementById('measureAttackCoeff').innerText = attack.val;
+        document.getElementById('measureCount').value = attack.measureCount || '';
+        document.getElementById('measureDamage').value = attack.measureDamage ? formatDamageValue(attack.measureDamage) : '';
+        document.getElementById('measureAttackInfo').style.display = 'block';
+      }
+    }
+
+    function saveMeasureData() {
+      const charId = parseInt(document.getElementById('measureTargetCharId').value, 10);
+      const atkId = parseInt(document.getElementById('measureAttackSelect').value, 10);
+      const count = parseInt(document.getElementById('measureCount').value, 10);
+      const damage = parseDamageValue(document.getElementById('measureDamage').value);
+
+      if (!atkId) {
+        alert('공격을 선택해주세요.');
+        return;
+      }
+
+      if (isNaN(damage) || damage <= 0) {
+        alert('올바른 피해량을 입력해주세요. 예: 203.51m, 1.2b, 859.1k');
+        return;
+      }
+
+      const targetChar = characters.find(c => c.id === charId);
+      const attack = targetChar.attackList.find(a => a.id === atkId);
+
+      if (targetChar && attack) {
+        attack.measureCount = count || null;
+        attack.measureDamage = damage;
+        localStorage.setItem('bleach_characters', JSON.stringify(characters));
+        renderCharacters();
+        closeMeasureModal();
+      }
+    }
+
+    function openBuffModal(charId) {
+      const targetChar = characters.find(c => c.id === charId);
+      if (!targetChar) return;
+
+      document.getElementById('buffTargetCharId').value = charId;
+      document.getElementById('buffModalTitle').innerText = `${targetChar.name} - 버프 선택`;
+
+      const atkSelect = document.getElementById('specificAtkTarget');
+      atkSelect.innerHTML = '';
+      if (targetChar.attackList && targetChar.attackList.length > 0) {
+        targetChar.attackList.forEach(atk => {
+          const opt = document.createElement('option');
+          opt.value = atk.name;
+          opt.innerText = `[${atk.type}] ${atk.name} (총계수 ${atk.val}%)`;
+          atkSelect.appendChild(opt);
+        });
+      } else {
+        const opt = document.createElement('option');
+        opt.value = "";
+        opt.innerText = "-- 등록된 공격데이터가 없습니다 --";
+        atkSelect.appendChild(opt);
+      }
+
+      document.getElementById('buffType').value = '계열피해증가';
+      toggleSpecificAttackGroup();
+      document.getElementById('buffModal').classList.add('active');
+    }
+
+    function closeBuffModal() {
+      document.getElementById('buffModal').classList.remove('active');
+      document.getElementById('buffTargetCharId').value = '';
+      document.getElementById('buffName').value = '';
+      document.getElementById('buffVal').value = '';
+    }
+
+    function toggleSpecificAttackGroup() {
+      const buffType = document.getElementById('buffType').value;
+      const group = document.getElementById('specificAttackGroup');
+      if (buffType === '특정공격 버프') {
+        group.classList.add('active');
+      } else {
+        group.classList.remove('active');
+      }
+    }
+
+    function saveBuffData() {
+      const charId = parseInt(document.getElementById('buffTargetCharId').value, 10);
+      const buffType = document.getElementById('buffType').value;
+      const buffName = document.getElementById('buffName').value.trim();
+      const buffVal = parseFloat(document.getElementById('buffVal').value);
+
+      if (!buffName) {
+        alert('버프 이름을 입력해 주세요.');
+        return;
+      }
+      if (isNaN(buffVal) || buffVal <= 0) {
+        alert('올바른 버프 수치를 입력해 주세요.');
+        return;
+      }
+
+      const targetChar = characters.find(c => c.id === charId);
+      if (!targetChar) return;
+
+      let specificData = null;
+      if (buffType === '특정공격 버프') {
+        const targetAtkName = document.getElementById('specificAtkTarget').value;
+        const effectType = document.getElementById('specificAtkEffect').value;
+        if (!targetAtkName) {
+          alert('대상 공격 스킬을 선택해야 합니다. 먼저 공격을 추가해 주세요.');
+          return;
+        }
+        specificData = {
+          targetAtkName: targetAtkName,
+          effectType: effectType
+        };
+      }
+
+      if (!targetChar.buffList) targetChar.buffList = [];
+
+      targetChar.buffList.push({
+        id: Date.now(),
+        type: buffType,
+        name: buffName,
+        val: buffVal,
+        specificData: specificData
+      });
+
+      localStorage.setItem('bleach_characters', JSON.stringify(characters));
+      renderCharacters();
+      closeBuffModal();
+    }
+
+    function deleteBuffData(charId, buffId) {
+      const targetChar = characters.find(c => c.id === charId);
+      if (targetChar && targetChar.buffList) {
+        targetChar.buffList = targetChar.buffList.filter(b => b.id !== buffId);
+        localStorage.setItem('bleach_characters', JSON.stringify(characters));
+        renderCharacters();
+      }
+    }
+
+    /* 적 방어력 설정 모달 */
+    function openCalcModal(charId) {
+      const targetChar = characters.find(c => c.id === charId);
+      if (!targetChar) return;
+
+      document.getElementById('calcTargetCharId').value = charId;
+      document.getElementById('calcModalTitle').innerText = `🎯 ${targetChar.name} - 적 방어력 설정`;
+      document.getElementById('targetDef').value = targetChar.targetDef || 1000;
+      document.getElementById('calcModal').classList.add('active');
+    }
+
+    function closeCalcModal() {
+      document.getElementById('calcModal').classList.remove('active');
+    }
+
+    function processDamageCalculation() {
+      const charId = parseInt(document.getElementById('calcTargetCharId').value, 10);
+      const defVal = parseFloat(document.getElementById('targetDef').value);
+
+      if (isNaN(defVal) || defVal < 0) {
+        alert('올바른 방어력을 입력해 주세요.');
+        return;
+      }
+
+      const targetChar = characters.find(c => c.id === charId);
+      if (targetChar) {
+        targetChar.targetDef = defVal;
+        localStorage.setItem('bleach_characters', JSON.stringify(characters));
+        renderCharacters();
+        closeCalcModal();
+      }
+    }
+
+    function updateUnitBadge(slotNum) {
+      const optName = document.getElementById(`imprint${slotNum}`).value;
+      const badge = document.getElementById(`unit${slotNum}`);
+      badge.innerText = isPercentOption(optName) ? '%' : 'pt';
+    }
+
+    function updateSubUnitBadge(slotNum, subIdx) {
+      const optName = document.getElementById(`subOpt_${slotNum}_${subIdx}`).value;
+      const badge = document.getElementById(`subUnit_${slotNum}_${subIdx}`);
+      badge.innerText = isPercentOption(optName) ? '%' : 'pt';
+    }
+
+    function updateFixedStatText(slotNum) {
+      const level = document.getElementById(`imprintLevel${slotNum}`).value;
+      const stat = IMPRINT_FIXED_TABLE[slotNum][level];
+      document.getElementById(`fixedText${slotNum}`).innerText = `고정: ${stat.name} +${stat.val.toLocaleString()}`;
+    }
+
+    function clearForm() {
+      document.getElementById('charName').value = '';
+      document.getElementById('charType').value = '영술';
+      document.getElementById('baseAtk').value = '';
+      
+      [1, 2, 3].forEach(num => {
+        document.getElementById(`imprintLevel${num}`).value = '25';
+        document.getElementById(`imprintVal${num}`).value = '';
+        document.getElementById(`candyOpt${num}`).value = '선택 안 함';
+        updateCandyPreview(num);
+
+        for (let subIdx = 1; subIdx <= 4; subIdx++) {
+          document.getElementById(`subOpt_${num}_${subIdx}`).value = '선택 안 함';
+          document.getElementById(`subVal_${num}_${subIdx}`).value = '';
+        }
+      });
+
+      document.getElementById('imprint1').value = '공격력(%)';
+      document.getElementById('imprint2').value = '치명타율';
+      document.getElementById('imprint3').value = '공격력';
+
+      [1, 2, 3].forEach(num => {
+        updateFixedStatText(num);
+        updateUnitBadge(num);
+      });
+    }
+
+    function saveCharacter() {
+      const editingId = document.getElementById('editingCharId').value;
+
+      if (editingId) {
+        const charId = parseInt(editingId, 10);
+        const targetChar = characters.find(c => c.id === charId);
+        if (targetChar) {
+          targetChar.imprint = buildImprintDataObject();
+          localStorage.setItem('bleach_characters', JSON.stringify(characters));
+          renderCharacters();
+          closeModal();
+        }
+        return;
+      }
+
+      const name = document.getElementById('charName').value.trim();
+      const type = document.getElementById('charType').value;
+      const baseAtk = parseInt(document.getElementById('baseAtk').value, 10);
+
+      if (!name) {
+        alert('캐릭터 이름을 입력해주세요.');
+        return;
+      }
+      if (isNaN(baseAtk) || baseAtk <= 0) {
+        alert('올바른 기본 공격력을 입력해주세요.');
+        return;
+      }
+
+      const coreImprintData = {
+        atk: 630,
+        def: 525,
+        hp: 3150,
+        elementBonusName: `${type} 계열 피해 보너스`,
+        elementBonusVal: 20
+      };
+
+      const newChar = {
+        id: Date.now(),
+        name: name,
+        type: type,
+        baseAtk: baseAtk,
+        coreImprint: coreImprintData,
+        imprint: buildImprintDataObject(),
+        attackList: [],
+        buffList: [],
+        targetDef: 1000
+      };
+
+      characters.push(newChar);
+      localStorage.setItem('bleach_characters', JSON.stringify(characters));
+
+      renderCharacters();
+      closeModal();
+    }
+
+    function buildImprintDataObject() {
+      const slots = {};
+      [1, 2, 3].forEach(slotNum => {
+        const lvl = document.getElementById(`imprintLevel${slotNum}`).value;
+        const opt = document.getElementById(`imprint${slotNum}`).value;
+        const val = parseFloat(document.getElementById(`imprintVal${slotNum}`).value) || 0;
+        const candyOpt = document.getElementById(`candyOpt${slotNum}`).value;
+
+        let candyData = null;
+        if (candyOpt !== '선택 안 함') {
+          candyData = { optName: candyOpt, desc: CANDY_TABLE[candyOpt] };
+        }
+
+        const subStats = [];
+        for (let subIdx = 1; subIdx <= 4; subIdx++) {
+          const subOpt = document.getElementById(`subOpt_${slotNum}_${subIdx}`).value;
+          const subVal = parseFloat(document.getElementById(`subVal_${slotNum}_${subIdx}`).value) || 0;
+          if (subOpt !== '선택 안 함' && subVal > 0) {
+            subStats.push({
+              optName: subOpt,
+              optVal: subVal,
+              isPercent: isPercentOption(subOpt)
+            });
+          }
+        }
+
+        slots[`slot${slotNum}`] = {
+          level: lvl,
+          fixedVal: IMPRINT_FIXED_TABLE[slotNum][lvl].val,
+          optName: opt,
+          optVal: val,
+          isPercent: isPercentOption(opt),
+          candy: candyData,
+          subStats: subStats
+        };
+      });
+
+      return {
+        slot1: slots.slot1,
+        slot2: slots.slot2,
+        slot3: slots.slot3
+      };
+    }
+
+    function deleteCharacter(id) {
+      if (confirm('이 캐릭터를 삭제하시겠습니까?')) {
+        characters = characters.filter(c => c.id !== id);
+        localStorage.setItem('bleach_characters', JSON.stringify(characters));
+        renderCharacters();
+      }
+    }
+
+    function clearMeasureData(charId, attackId) {
+      const targetChar = characters.find(c => c.id === charId);
+      const attack = targetChar?.attackList?.find(a => a.id === attackId);
+      if (!attack) return;
+      if (!confirm(`[${attack.type}] ${attack.name}의 실계측 기록을 삭제할까요?`)) return;
+
+      delete attack.measureCount;
+      delete attack.measureDamage;
+      localStorage.setItem('bleach_characters', JSON.stringify(characters));
+      renderCharacters();
+    }
+
+    function copyCharacter(id) {
+      const source = characters.find(c => c.id === id);
+      if (!source) return;
+
+      const copiedChar = JSON.parse(JSON.stringify(source));
+      let copiedId = Date.now();
+      while (characters.some(c => c.id === copiedId)) copiedId += 1;
+
+      copiedChar.id = copiedId;
+      copiedChar.name = `${source.name}의 사본`;
+      // 사본은 세팅 비교용이므로 원본의 실계측 기록은 가져오지 않는다.
+      (copiedChar.attackList || []).forEach(attack => {
+        delete attack.measureCount;
+        delete attack.measureDamage;
+      });
+      characters.push(copiedChar);
+      localStorage.setItem('bleach_characters', JSON.stringify(characters));
+      renderCharacters();
+    }
+
+    function openCompareModal(baseCharId) {
+      const baseSelect = document.getElementById('compareBaseChar');
+      baseSelect.innerHTML = characters.map(char =>
+        `<option value="${char.id}">${char.name}</option>`
+      ).join('');
+      baseSelect.value = String(baseCharId);
+      document.getElementById('compareResult').innerHTML = '';
+      updateCompareTargetOptions();
+      document.getElementById('compareModal').classList.add('active');
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compareModal').classList.remove('active');
+      document.getElementById('compareResult').innerHTML = '';
+    }
+
+    function updateCompareTargetOptions() {
+      const baseId = parseInt(document.getElementById('compareBaseChar').value, 10);
+      const targetSelect = document.getElementById('compareTargetChar');
+      const candidates = characters.filter(char => char.id !== baseId);
+      targetSelect.innerHTML = candidates.length
+        ? candidates.map(char => `<option value="${char.id}">${char.name}</option>`).join('')
+        : '<option value="">비교할 다른 캐릭터가 없습니다</option>';
+    }
+
+    function runSettingComparison() {
+      const baseId = parseInt(document.getElementById('compareBaseChar').value, 10);
+      const targetId = parseInt(document.getElementById('compareTargetChar').value, 10);
+      const baseChar = characters.find(char => char.id === baseId);
+      const targetChar = characters.find(char => char.id === targetId);
+      const resultEl = document.getElementById('compareResult');
+
+      if (!baseChar || !targetChar) {
+        alert('기준 캐릭터와 비교할 세팅을 선택해 주세요.');
+        return;
+      }
+
+      const measuredAttacks = (baseChar.attackList || []).filter(atk => {
+        const damage = parseDamageValue(atk.measureDamage);
+        return Number.isFinite(damage) && damage > 0;
+      });
+      if (measuredAttacks.length === 0) {
+        alert('기준 캐릭터에 입력된 1분 실계측 기록이 없습니다.');
+        return;
+      }
+
+      const baseStats = calculateFinalStats(baseChar);
+      const targetStats = calculateFinalStats(targetChar);
+      let baseTotal = 0;
+      let projectedTotal = 0;
+      const rows = measuredAttacks.map(baseAttack => {
+        const measuredDamage = parseDamageValue(baseAttack.measureDamage);
+        const targetAttack = (targetChar.attackList || []).find(atk =>
+          atk.id === baseAttack.id || (atk.type === baseAttack.type && atk.name === baseAttack.name)
+        );
+
+        if (!targetAttack) {
+          return `<div class="compare-item"><strong>[${baseAttack.type}] ${baseAttack.name}</strong><br><span class="compare-down">비교 세팅에 같은 공격이 없어 계산하지 못했습니다.</span></div>`;
+        }
+
+        const baseModelDamage = calculateSkillDamage(baseChar, baseAttack, baseStats).expectedDmg;
+        const targetModelDamage = calculateSkillDamage(targetChar, targetAttack, targetStats).expectedDmg;
+        const ratio = baseModelDamage > 0 ? targetModelDamage / baseModelDamage : 1;
+        const projectedDamage = measuredDamage * ratio;
+        const changePercent = (ratio - 1) * 100;
+        const changeClass = changePercent >= 0 ? 'compare-up' : 'compare-down';
+        const changeText = `${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%`;
+
+        baseTotal += measuredDamage;
+        projectedTotal += projectedDamage;
+        return `<div class="compare-item"><strong>[${baseAttack.type}] ${baseAttack.name}</strong><br>기준 ${formatDamageValue(measuredDamage)} → 비교 ${formatDamageValue(projectedDamage)} <span class="${changeClass}">(${changeText})</span></div>`;
+      }).join('');
+
+      if (baseTotal <= 0) {
+        resultEl.innerHTML = '<div class="compare-result">비교 가능한 실계측 공격이 없습니다.</div>';
+        return;
+      }
+
+      const totalChangePercent = ((projectedTotal / baseTotal) - 1) * 100;
+      const totalChangeClass = totalChangePercent >= 0 ? 'compare-up' : 'compare-down';
+      resultEl.innerHTML = `
+        <div class="compare-result">
+          <div class="compare-summary">${baseChar.name} → ${targetChar.name}</div>
+          <div class="compare-summary">총 피해 ${formatDamageValue(baseTotal)} → ${formatDamageValue(projectedTotal)} <span class="${totalChangeClass}">(${totalChangePercent >= 0 ? '+' : ''}${totalChangePercent.toFixed(2)}%)</span></div>
+          ${rows}
+          <div class="compare-note">기준 캐릭터의 실계측 피해에 두 세팅의 계산상 피해 비율을 적용한 예상 비교값입니다.</div>
+        </div>
+      `;
+    }
+
+    function formatOptionValue(optName, optVal, isPercent) {
+      return isPercent ? `${optName} +${optVal}%` : `${optName} +${optVal.toLocaleString()}`;
+    }
+
+    /* 실시간 종합 스탯 계산 함수 */
+    function calculateFinalStats(char) {
+      let baseAtk = char.baseAtk || 0;
+      let flatAtk = 0;
+      let percentAtk = 0;
+      // 인게임은 공격력 % 효과를 각각 반올림한 뒤 합산한다.
+      // 합계에 한 번만 내림을 적용하면 여러 옵션을 장착했을 때 실제 수치보다 낮아진다.
+      const percentAtkSources = [];
+
+      let critRate = 5.0;     
+      let critDmg = 50.0;     
+      let energyCharge = 100.0; 
+
+      let elementBonus = 0;   
+      let elementSpec = 0;    
+      let statusBonus = 0;    
+      let statusSpec = 0;     
+      let allDmgBonus = 0;    
+      let allSkillSpec = 0;   
+      let defPen = 0;         
+
+      if (char.coreImprint) {
+        flatAtk += char.coreImprint.atk || 0;
+        elementBonus += char.coreImprint.elementBonusVal || 0;
+      }
+
+      if (char.imprint) {
+        [1, 2, 3].forEach(sNum => {
+          const slot = char.imprint[`slot${sNum}`];
+          if (slot) {
+            if (sNum === 1) flatAtk += slot.fixedVal || 0;
+            addStatOption(slot.optName, slot.optVal, slot.isPercent);
+            if (slot.subStats) {
+              slot.subStats.forEach(sub => {
+                addStatOption(sub.optName, sub.optVal, sub.isPercent);
+              });
+            }
+          }
+        });
+      }
+
+      function addStatOption(optName, optVal, isPercent) {
+        if (!optName || optVal <= 0) return;
+        if (optName === '공격력') flatAtk += optVal;
+        else if (optName === '공격력(%)') {
+          percentAtk += optVal;
+          percentAtkSources.push(optVal);
+        }
+        else if (optName === '치명타율') critRate += optVal;
+        else if (optName === '치명타 피해' || optName === '치명타피해') critDmg += optVal;
+        else if (optName === '필살기 충전 효율') energyCharge += optVal;
+        else if (optName.includes('계열 피해')) elementBonus += optVal;
+        else if (optName === '상태이상 피해 보너스') statusBonus += optVal;
+      }
+
+      if (char.buffList) {
+        char.buffList.forEach(buff => {
+          const val = buff.val || 0;
+          switch (buff.type) {
+            case '공격력증가':
+              percentAtk += val;
+              percentAtkSources.push(val);
+              break;
+            case '치명타율증가': critRate += val; break;
+            case '치명타피해증가': critDmg += val; break;
+            case '계열피해증가': elementBonus += val; break;
+            case '계열특화증가': elementSpec += val; break;
+            case '상태이상피해증가': statusBonus += val; break;
+            case '상태이상 특화': statusSpec += val; break;
+            case '모든피해증가': allDmgBonus += val; break;
+            case '전 스킬 특화': allSkillSpec += val; break;
+            case '방어무시': defPen += val; break;
+          }
+        });
+      }
+
+      const bonusAtkPercent = percentAtkSources.reduce(
+        (total, percent) => total + Math.round(baseAtk * (percent / 100)),
+        0
+      );
+      const addedAtk = bonusAtkPercent + flatAtk; 
+      const finalAtk = baseAtk + addedAtk;        
+
+      return {
+        finalAtk, baseAtk, flatAtk, percentAtk, bonusAtkPercent, addedAtk,
+        critRate, critDmg, energyCharge,
+        elementBonus, elementSpec,
+        statusBonus, statusSpec,
+        allDmgBonus, allSkillSpec, defPen
+      };
+    }
+
+    /* 버프 곱연산 계산 함수 */
+    function calculateTotalBuffMultiplier(char, buffType) {
+      const buffs = (char.buffList || []).filter(b => b.type === buffType);
+      if (buffs.length === 0) return 1.0;
+
+      let multiplier = 1.0;
+      buffs.forEach(b => {
+        multiplier *= (1 + (b.val / 100));
+      });
+      return multiplier;
+    }
+
+    // 일반 피해증가 버프는 같은 종류의 수치를 합연산한다.
+    function calculateTotalBuffBonus(char, buffType) {
+      return (char.buffList || [])
+        .filter(b => b.type === buffType)
+        .reduce((total, b) => total + (b.val || 0), 0);
+    }
+
+    // 같은 공격 종류의 별사탕 피해 옵션은 해당 공격 피해증가와 합연산한다.
+    function calculateCandySkillDamageBonus(char, attackType) {
+      const candyEffects = {
+        '일반공격': { type: '일반공격', bonus: 30 },
+        '전투 스킬': { type: '전투스킬', bonus: 30 },
+        '필살기': { type: '필살기', bonus: 22.5 },
+        '특수공격': { type: '특수공격', bonus: 22.5 },
+        '전장 스킬': { type: '전장스킬', bonus: 22.5 },
+        '일반공격 강습': { type: '일반공격', bonus: 40 },
+        '전투스킬 강습': { type: '전투스킬', bonus: 40 },
+        '필살기 강습': { type: '필살기', bonus: 30 },
+        '특수공격 강습': { type: '특수공격', bonus: 30 }
+      };
+
+      return [1, 2, 3].reduce((total, slotNum) => {
+        const optionName = char.imprint?.[`slot${slotNum}`]?.candy?.optName;
+        const effect = candyEffects[optionName];
+        return effect && effect.type === attackType ? total + effect.bonus : total;
+      }, 0);
+    }
+
+    /* 1분 누적 데이터 기반 실제 피해량 계산 엔진 */
+    function calculateSkillDamage(char, attack, stats) {
+      const targetDef = char.targetDef || 1000;
+
+      // 1. 기본 데미지 (공격력 * 1분 누적 계수%)
+      const totalCoeff = attack.val || attack.singleVal;
+      const baseDmg = stats.finalAtk * (totalCoeff / 100);
+
+      // 2. 피해 증가 보수 합산
+      let totalDmgBonus = 0;
+      let totalDefPen = 0;
+      let specificCritDmgBonus = 0;
+
+      // 버프 타입별 곱연산 적용
+      const buffTypes = ['계열피해증가', '상태이상피해증가', '모든피해증가'];
+      let dmgMultiplier = 1.0;
+
+      // 계열피해 (상태이상 포함): 각인/핵심각인 보너스와 일반 버프는 각각 합연산
+      const elementBuffBonus = calculateTotalBuffBonus(char, '계열피해증가');
+      dmgMultiplier *= (1 + ((stats.elementBonus - elementBuffBonus) / 100));
+      dmgMultiplier *= (1 + (elementBuffBonus / 100));
+
+      // 상태이상피해 버프: 같은 종류끼리 합연산
+      dmgMultiplier *= (1 + (calculateTotalBuffBonus(char, '상태이상피해증가') / 100));
+
+      // 상태이상 특화는 별도로 처리
+      dmgMultiplier *= calculateTotalBuffMultiplier(char, '상태이상 특화');
+
+      // 모든피해증가 버프: 같은 종류끼리 합연산
+      const allDmgBuffBonus = calculateTotalBuffBonus(char, '모든피해증가');
+      dmgMultiplier *= (1 + ((stats.allDmgBonus - allDmgBuffBonus) / 100));
+      dmgMultiplier *= (1 + (allDmgBuffBonus / 100));
+
+      // 스킬 유형 피해증가 버프와 같은 종류의 별사탕 피해 옵션은 모두 합연산
+      const skillTypeDamageBonus = calculateTotalBuffBonus(char, `${attack.type}피해증가`);
+      const candySkillDamageBonus = calculateCandySkillDamageBonus(char, attack.type);
+      dmgMultiplier *= (1 + ((skillTypeDamageBonus + candySkillDamageBonus) / 100));
+
+      // 특정공격 버프
+      if (char.buffList) {
+        char.buffList.forEach(b => {
+          if (b.type === '특정공격 버프' && b.specificData && b.specificData.targetAtkName === attack.name) {
+            if (b.specificData.effectType === '피해증가') {
+              dmgMultiplier *= (1 + (b.val / 100));
+            }
+            if (b.specificData.effectType === '치명타피해') {
+              specificCritDmgBonus += b.val;
+            }
+            if (b.specificData.effectType === '방어무시') {
+              totalDefPen += b.val;
+            }
+          }
+        });
+      }
+
+      // 별사탕 옵션 추가 보수 계산
+      // '강화 피해'와 '격화'는 서로 합연산한다.
+      let candyGlobalDamageBonus = 0;
+      if (char.imprint) {
+        [1, 2, 3].forEach(s => {
+          const slot = char.imprint[`slot${s}`];
+          if (slot && slot.candy) {
+            const cName = slot.candy.optName;
+            if (cName === '강화 피해') {
+              candyGlobalDamageBonus += 9;
+            } else if (cName === '격화') {
+              candyGlobalDamageBonus += 12;
+            }
+          }
+        });
+      }
+      dmgMultiplier *= (1 + (candyGlobalDamageBonus / 100));
+
+      // 방어무시
+      totalDefPen += stats.defPen;
+      if (char.buffList) {
+        char.buffList.forEach(b => {
+          if (b.type === '방어무시') totalDefPen += b.val;
+        });
+      }
+
+      // 3. 방어율 적용 (방어 무시 반영)
+      const effectiveDef = Math.max(0, targetDef * (1 - totalDefPen / 100));
+      const defMultiplier = 1000 / (1000 + effectiveDef);
+
+      // 4. 노크리티컬 / 풀 크리티컬 데미지
+      const normalDmg = Math.floor(baseDmg * dmgMultiplier * defMultiplier);
+      const critDmg = Math.floor(normalDmg * (1 + (stats.critDmg + specificCritDmgBonus) / 100));
+
+      // 5. 치명타율 반영 평균 기대 딜량 (1분 누적 딜량)
+      const cappedCritRate = Math.min(100, Math.max(0, stats.critRate)) / 100;
+      const expectedDmg = Math.floor(normalDmg * (1 - cappedCritRate) + critDmg * cappedCritRate);
+
+      return { normalDmg, critDmg, expectedDmg };
+    }
+
+    function renderCharacters() {
+      const grid = document.getElementById('characterGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      grid.innerHTML = '';
+
+      if (characters.length === 0) {
+        emptyState.style.display = 'block';
+      } else {
+        emptyState.style.display = 'none';
+
+        characters.forEach(char => {
+          const card = document.createElement('div');
+          card.className = 'character-card';
+
+          const stats = calculateFinalStats(char);
+
+          const visibleStatItems = [
+            { label: '공격력 증가', value: `+${stats.percentAtk.toFixed(1)}%`, show: stats.percentAtk > 0 },
+            { label: '공격력 보너스', value: `+${stats.addedAtk.toLocaleString()}`, show: stats.addedAtk > 0, className: 'highlight' },
+            { label: '치명타율', value: `${stats.critRate.toFixed(1)}%`, show: stats.critRate !== 5.0 },
+            { label: '치명타 피해', value: `${stats.critDmg.toFixed(1)}%`, show: stats.critDmg !== 50.0 },
+            { label: '필살기 충전 효율', value: `${stats.energyCharge.toFixed(1)}%`, show: stats.energyCharge !== 100.0 },
+            { label: `${char.type} 피해`, value: `+${stats.elementBonus.toFixed(1)}%`, show: stats.elementBonus > 0 },
+            { label: `${char.type} 특화`, value: `+${stats.elementSpec.toFixed(1)}%`, show: stats.elementSpec > 0 },
+            { label: '상태이상 피해', value: `+${stats.statusBonus.toFixed(1)}%`, show: stats.statusBonus > 0, className: 'status-highlight' },
+            { label: '상태이상 특화', value: `+${stats.statusSpec.toFixed(1)}%`, show: stats.statusSpec > 0, className: 'status-highlight' },
+            { label: '모든 피해', value: `+${stats.allDmgBonus.toFixed(1)}%`, show: stats.allDmgBonus > 0 },
+            { label: '전 스킬 특화', value: `+${stats.allSkillSpec.toFixed(1)}%`, show: stats.allSkillSpec > 0 },
+            { label: '방어 무시', value: `${stats.defPen.toFixed(1)}%`, show: stats.defPen > 0 }
+          ].filter(item => item.show).map(item => `
+            <div class="stat-item ${item.className || ''}"><span>${item.label}</span><span class="val">${item.value}</span></div>
+          `).join('');
+
+          const finalStatsHtml = `
+            <div class="final-stats-box">
+              <div class="final-stats-title">📊 최종 종합 스탯</div>
+              <div class="final-stats-grid">
+                <div class="stat-item highlight"><span>최종 공격력</span><span class="val">${stats.finalAtk.toLocaleString()}</span></div>
+                ${visibleStatItems}
+              </div>
+            </div>
+          `;
+
+          const core = char.coreImprint || {
+            atk: 630, def: 525, hp: 3150,
+            elementBonusName: `${char.type} 계열 피해 보너스`, elementBonusVal: 20
+          };
+
+          const coreHtml = `
+            <div class="core-imprint-box">
+              <div class="core-title">◈ 핵심각인</div>
+              <div class="core-stats">
+                • ${core.elementBonusName} +${core.elementBonusVal}%<br>
+                • 공격력 +${core.atk} / 방어력 +${core.def} / HP +${core.hp.toLocaleString()}
+              </div>
+            </div>
+          `;
+
+          let attackDataHtml = '';
+          const atkList = char.attackList || [];
+          if (atkList.length > 0) {
+            const listItems = atkList.map(atk => `
+              <div class="attack-item">
+                <span><strong>[${atk.type}]</strong> ${atk.name} (${atk.val.toLocaleString()}%)</span>
+                <button class="item-delete-btn" onclick="deleteAttackData(${char.id}, ${atk.id})">&times;</button>
+              </div>
+            `).join('');
+
+            attackDataHtml = `
+              <div class="attack-data-box">
+                <div class="attack-title">⚔️ 등록된 공격 목록</div>
+                <div class="attack-list">${listItems}</div>
+              </div>
+            `;
+          }
+
+          let buffDataHtml = '';
+          const bList = char.buffList || [];
+          if (bList.length > 0) {
+            const listItems = bList.map(b => {
+              let displayLabel = "";
+              if (b.type === "계열피해증가") {
+                displayLabel = `${char.type} 계열 피해 +${b.val}% (${b.name})`;
+              } else if (b.type === "계열특화증가") {
+                displayLabel = `${char.type} 계열 특화 +${b.val}% (${b.name})`;
+              } else if (b.type === "치명타율증가") {
+                displayLabel = `치명타율 +${b.val}% (${b.name})`;
+              } else if (b.type === "치명타피해증가") {
+                displayLabel = `치명타 피해 +${b.val}% (${b.name})`;
+              } else if (b.type === "특정공격 버프" && b.specificData) {
+                displayLabel = `[${b.specificData.targetAtkName}] ${b.specificData.effectType} +${b.val}% (${b.name})`;
+              } else {
+                displayLabel = `${b.type} +${b.val}% (${b.name})`;
+              }
+
+              return `
+                <div class="buff-item">
+                  <span>⚡ ${displayLabel}</span>
+                  <button class="item-delete-btn" onclick="deleteBuffData(${char.id}, ${b.id})">&times;</button>
+                </div>
+              `;
+            }).join('');
+
+            buffDataHtml = `
+              <div class="buff-data-box">
+                <div class="buff-title">⚡ 적용 버프 목록</div>
+                <div class="buff-list">${listItems}</div>
+              </div>
+            `;
+          }
+
+          /* 1분 피해량 & DPS 계산 결과 출력 */
+          let damageResultHtml = '';
+          if (atkList.length > 0) {
+            let totalMeasuredDmg = 0;
+            let measuredSkillCount = 0;
+
+            const dmgItems = atkList.map(atk => {
+              const measuredDamage = parseDamageValue(atk.measureDamage);
+              const hasMeasuredDamage = Number.isFinite(measuredDamage) && measuredDamage > 0;
+              if (!hasMeasuredDamage) return '';
+
+              totalMeasuredDmg += measuredDamage;
+              measuredSkillCount += 1;
+
+              return `
+                <div class="damage-item">
+                  <div class="skill-header">
+                    <span>[${atk.type}] ${atk.name}</span>
+                    <span>실계측: ${formatDamageValue(measuredDamage)}</span>
+                    <button class="item-delete-btn" title="실계측 기록 삭제" onclick="clearMeasureData(${char.id}, ${atk.id})">&times;</button>
+                  </div>
+                  <div class="val-row">
+                    <span>사용 횟수: ${atk.measureCount || '-'}</span>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            if (measuredSkillCount > 0) {
+              const dps = Math.floor(totalMeasuredDmg / 60);
+              damageResultHtml = `
+                <div class="damage-result-box">
+                  <div class="damage-title">
+                    <span>🎯 1분 피해 통계</span>
+                    <span style="font-size:0.7rem; font-weight:normal; color:#888;">실계측 입력 ${measuredSkillCount}/${atkList.length}개</span>
+                  </div>
+
+                  <div class="dps-summary">
+                    <div class="dps-row">
+                      <span>1분 총 실계측 피해:</span>
+                      <span class="dps-val">${formatDamageValue(totalMeasuredDmg)}</span>
+                    </div>
+                    <div class="dps-row">
+                      <span>실계측 DPS (초당 피해):</span>
+                      <span class="dps-val">${formatDamageValue(dps)} / sec</span>
+                    </div>
+                  </div>
+
+                  <div class="damage-list">${dmgItems}</div>
+                </div>
+              `;
+            }
+          }
+
+          let imprintHtml = '';
+          if (char.imprint) {
+            const s1 = char.imprint.slot1;
+            const s2 = char.imprint.slot2;
+            const s3 = char.imprint.slot3;
+
+            const renderSlotBox = (slotNum, slotData, fixedType) => {
+              let candyHtml = '';
+              if (slotData.candy) {
+                candyHtml = `<div class="candy-text">★ 별사탕: ${slotData.candy.optName} (${slotData.candy.desc})</div>`;
+              }
+
+              let subHtml = '';
+              if (slotData.subStats && slotData.subStats.length > 0) {
+                const items = slotData.subStats.map(s => 
+                  `<div class="sub-stat-item">• ${formatOptionValue(s.optName, s.optVal, s.isPercent)}</div>`
+                ).join('');
+                subHtml = `<div class="sub-stat-list">${items}</div>`;
+              }
+
+              return `
+                <div class="imprint-slot-card">
+                  <div class="imprint-slot-header">
+                    <span>${slotNum}각인 (${slotData.level}렙)</span>
+                    <span class="fixed-stat">(${fixedType}+${slotData.fixedVal.toLocaleString()})</span>
+                  </div>
+                  <div class="imprint-main-text">${formatOptionValue(slotData.optName, slotData.optVal, slotData.isPercent)}</div>
+                  ${candyHtml}
+                  ${subHtml}
+                </div>
+              `;
+            };
+
+            imprintHtml = `
+              <div class="imprint-box">
+                <div class="imprint-title">
+                  <span>각인 설정</span>
+                </div>
+                ${renderSlotBox(1, s1, '공')}
+                ${renderSlotBox(2, s2, '방')}
+                ${renderSlotBox(3, s3, 'HP')}
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <button class="delete-btn" onclick="deleteCharacter(${char.id})">&times;</button>
+            <div class="card-header">
+              <span class="character-name">${char.name}</span>
+              <span class="type-badge">${char.type}</span>
+            </div>
+            ${finalStatsHtml}
+            ${coreHtml}
+            ${attackDataHtml}
+            ${buffDataHtml}
+            ${damageResultHtml}
+            <div class="card-actions-row">
+              <button class="btn-action btn-attack" onclick="openAttackModal(${char.id})">+ 공격 추가</button>
+              <button class="btn-action btn-buff" onclick="openBuffModal(${char.id})">+ 버프</button>
+              <button class="btn-action btn-calc" onclick="openMeasureModal(${char.id})">⏱ 1분 실계측</button>
+              <button class="btn-action btn-edit-imprint" onclick="openEditImprintModal(${char.id})">✏️ 각인</button>
+              <button class="btn-action btn-copy" onclick="copyCharacter(${char.id})">⧉ 복사</button>
+              <button class="btn-action btn-compare" onclick="openCompareModal(${char.id})">⇄ 세팅 비교</button>
+            </div>
+            ${imprintHtml}
+          `;
+          grid.appendChild(card);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
