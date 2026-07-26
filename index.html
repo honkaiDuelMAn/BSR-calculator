@@ -1951,16 +1951,15 @@
       dmgMultiplier *= (1 + (allDmgBuffBonus / 100));
 
       // 스킬 유형 피해증가 버프와 같은 종류의 별사탕 피해 옵션은 모두 합연산
-      const skillTypeDamageBonus = calculateTotalBuffBonus(char, `${attack.type}피해증가`);
+      let skillTypeDamageBonus = calculateTotalBuffBonus(char, `${attack.type}피해증가`);
       const candySkillDamageBonus = calculateCandySkillDamageBonus(char, attack.type);
-      dmgMultiplier *= (1 + ((skillTypeDamageBonus + candySkillDamageBonus) / 100));
 
-      // 특정공격 버프
+      // 특정공격 피해증가는 해당 공격의 일반 피해증가와 같은 묶음으로 합연산한다.
       if (char.buffList) {
         char.buffList.forEach(b => {
           if (b.type === '특정공격 버프' && b.specificData && b.specificData.targetAtkName === attack.name) {
             if (b.specificData.effectType === '피해증가') {
-              dmgMultiplier *= (1 + (b.val / 100));
+              skillTypeDamageBonus += b.val;
             }
             if (b.specificData.effectType === '치명타피해') {
               specificCritDmgBonus += b.val;
@@ -1988,15 +1987,11 @@
           }
         });
       }
+      dmgMultiplier *= (1 + ((skillTypeDamageBonus + candySkillDamageBonus) / 100));
       dmgMultiplier *= (1 + (candyGlobalDamageBonus / 100));
 
       // 방어무시
       totalDefPen += stats.defPen;
-      if (char.buffList) {
-        char.buffList.forEach(b => {
-          if (b.type === '방어무시') totalDefPen += b.val;
-        });
-      }
 
       // 3. 방어율 적용 (방어 무시 반영)
       const effectiveDef = Math.max(0, targetDef * (1 - totalDefPen / 100));
