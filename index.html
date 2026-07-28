@@ -2228,7 +2228,6 @@
       list.innerHTML = `<div class="board-list">${posts.map(post => `
         <button class="board-row" onclick="navigateTo('post=${encodeURIComponent(post.id)}')">
           <span class="board-title">${escapeHtml(post.title)}</span>
-          <span class="board-meta">${escapeHtml(post.nickname)}</span>
           <span class="board-meta">${escapeHtml(post.characterLabel || '미지정')} · ${escapeHtml((post.createdAt || '').slice(0, 10))}</span>
         </button>`).join('')}</div>`;
     }
@@ -2245,7 +2244,7 @@
         const video = post.youtubeVideoId ? `<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(post.youtubeVideoId)}" allowfullscreen></iframe></div>` : '';
         detail.innerHTML = `<article class="post-card">
           <button class="btn-action btn-edit-imprint" onclick="navigateTo('board')">← 목록</button>
-          <div class="post-heading"><div><h2>${escapeHtml(post.title)}</h2><p class="board-meta">${escapeHtml(post.nickname)} · ${escapeHtml(post.characterLabel || '미지정')} · ${escapeHtml(post.createdAt || '')}</p></div>
+          <div class="post-heading"><div><h2>${escapeHtml(post.title)}</h2><p class="board-meta">${escapeHtml(post.characterLabel || '미지정')} · ${escapeHtml(post.createdAt || '')}</p></div>
           <div class="post-actions"><button class="btn-action btn-calc" onclick="saveCurrentPostCharacter()">내 캐릭터에 저장</button><button class="btn-action btn-edit-imprint" onclick="openEditCurrentPost()">수정</button><button class="btn-action btn-attack" onclick="deleteCurrentBoardPost()">삭제</button></div></div>
           <div class="post-description">${escapeHtml(post.description || '')}</div>${video}
           <div id="readonlyCharacter"></div>
@@ -2286,7 +2285,7 @@
       content.innerHTML = `<form class="write-form" onsubmit="submitBoardPost(event)"><h2 style="margin:0;">${editingPost ? '게시글 수정' : '내 캐릭터 업로드'}</h2>
         <label>공유할 캐릭터 <select id="postCharacter">${characters.map(char => `<option value="${char.id}" ${char.id === selectedId ? 'selected' : ''}>${escapeHtml(char.name)} (${escapeHtml(char.characterLabel || '미지정')})</option>`).join('')}</select></label>
         <label>제목 <input id="postTitle" required maxlength="80" value="${escapeHtml(editingPost?.title || '')}"></label>
-        <div class="form-row"><label>닉네임 <input id="postNickname" required maxlength="30" value="${escapeHtml(editingPost?.nickname || '')}"></label><label>수정·삭제 비밀번호 <input id="postPassword" type="password" required minlength="4" maxlength="100"></label></div>
+        <label>수정·삭제 비밀번호 <input id="postPassword" type="password" required minlength="4" maxlength="100"></label>
         <label>설명 <textarea id="postDescription" maxlength="5000">${escapeHtml(editingPost?.description || '')}</textarea></label>
         <label>유튜브 링크 (선택) <input id="postYoutube" type="url" placeholder="https://www.youtube.com/watch?v=..." value="${editingPost?.youtubeVideoId ? `https://youtu.be/${escapeHtml(editingPost.youtubeVideoId)}` : ''}"></label>
         <p class="write-help">캐릭터의 현재 세팅 전체가 함께 업로드됩니다. 비밀번호는 작성자만 수정·삭제할 때 사용합니다.</p>
@@ -2305,8 +2304,8 @@
       const char = characters.find(item => String(item.id) === document.getElementById('postCharacter').value) || editingPost?.characterData;
       const youtubeVideoId = youtubeIdFrom(document.getElementById('postYoutube').value.trim());
       if (document.getElementById('postYoutube').value.trim() && !youtubeVideoId) { alert('인식할 수 있는 유튜브 링크를 입력해 주세요.'); return; }
-      const payload = { title: document.getElementById('postTitle').value.trim(), nickname: document.getElementById('postNickname').value.trim(), password: document.getElementById('postPassword').value, description: document.getElementById('postDescription').value.trim(), youtubeVideoId, characterKey: char.characterKey || characterKeyFor(char.type, char.characterLabel || '기타'), characterLabel: char.characterLabel || '미지정', characterData: char };
-      if (!payload.title || !payload.nickname || !payload.password) return;
+      const payload = { title: document.getElementById('postTitle').value.trim(), password: document.getElementById('postPassword').value, description: document.getElementById('postDescription').value.trim(), youtubeVideoId, characterKey: char.characterKey || characterKeyFor(char.type, char.characterLabel || '기타'), characterLabel: char.characterLabel || '미지정', characterData: char };
+      if (!payload.title || !payload.password) return;
       try {
         const result = await boardApi(editingPost ? 'update' : 'create', editingPost ? { ...payload, id: editingPost.id } : payload, 'POST');
         if (!result.ok) throw new Error(result.error || '저장하지 못했습니다.');
