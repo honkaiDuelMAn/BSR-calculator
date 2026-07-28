@@ -710,21 +710,94 @@
       border-radius: 8px;
       border: 1px dashed var(--border-color);
     }
+
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 210px; flex: 0 0 210px; padding: 24px 14px; background: #101014; border-right: 1px solid var(--border-color); }
+    .sidebar-brand { color: #fff; font-weight: 800; font-size: 1.05rem; margin: 0 12px 26px; }
+    .sidebar-brand span { color: var(--primary); }
+    .side-nav { display: grid; gap: 8px; }
+    .side-nav button { border: 1px solid transparent; background: transparent; color: var(--text-dim); padding: 12px; text-align: left; border-radius: 7px; cursor: pointer; font: inherit; }
+    .side-nav button:hover, .side-nav button.active { color: #fff; background: #22232b; border-color: #3a3c49; }
+    .app-main { flex: 1; min-width: 0; }
+    .app-page[hidden] { display: none; }
+    .board-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
+    .board-filters { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .board-filters input, .board-filters select, .write-form input, .write-form textarea, .write-form select { background: #171820; color: var(--text); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font: inherit; }
+    .board-filters input { flex: 1; min-width: 180px; }
+    .board-list { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+    .board-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 110px 145px; gap: 12px; align-items: center; color: var(--text); background: var(--card-bg); border: 0; border-bottom: 1px solid var(--border-color); padding: 14px; text-align: left; cursor: pointer; font: inherit; }
+    .board-row:last-child { border-bottom: 0; }
+    .board-row:hover { background: #20212a; }
+    .board-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+    .board-meta { color: var(--text-dim); font-size: .82rem; }
+    .board-empty, .board-notice { padding: 24px; color: var(--text-dim); background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; }
+    .board-notice { border-color: #7b5a1d; color: #e8c66a; margin-bottom: 16px; }
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+    .post-card, .write-form { max-width: 920px; padding: 22px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; }
+    .post-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: start; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; }
+    .post-heading h2 { margin: 0; }
+    .post-description { white-space: pre-wrap; line-height: 1.7; margin: 22px 0; }
+    .post-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .video-wrap { position: relative; width: 100%; padding-top: 56.25%; margin: 20px 0; background: #000; }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .readonly-card { max-width: 400px; margin-top: 20px; pointer-events: none; }
+    .readonly-card .card-actions-row, .readonly-card .delete-btn, .readonly-card .item-delete-btn { display: none; }
+    .write-form { display: grid; gap: 15px; }
+    .write-form label { display: grid; gap: 7px; color: var(--text-dim); font-size: .9rem; }
+    .write-form textarea { min-height: 140px; resize: vertical; }
+    .write-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .write-help { color: var(--text-dim); font-size: .8rem; margin: -7px 0 0; }
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      .sidebar { width: auto; padding: 12px; border-right: 0; border-bottom: 1px solid var(--border-color); }
+      .sidebar-brand { margin: 0 0 10px; }
+      .side-nav { grid-template-columns: 1fr 1fr; }
+      .board-row { grid-template-columns: 1fr; gap: 4px; }
+      .write-form .form-row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-
+  <div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><span>BLEACH</span> 계산기</div>
+    <nav class="side-nav">
+      <button id="navCharacters" class="active" onclick="navigateTo('characters')">👤 저장된 캐릭터</button>
+      <button id="navBoard" onclick="navigateTo('board')">📋 게시판</button>
+    </nav>
+  </aside>
+  <div class="app-main">
   <header>
     <h1><span>BLEACH</span> 소울 레조넌스 계산기</h1>
-    <button class="btn" onclick="openModal()">+ 캐릭터 추가</button>
+    <button id="addCharacterButton" class="btn" onclick="openModal()">+ 캐릭터 추가</button>
   </header>
 
   <main>
-    <div id="characterGrid" class="character-grid"></div>
-    <div id="emptyState" class="empty-state">
-      등록된 캐릭터가 없습니다. 상단의 '+ 캐릭터 추가' 버튼을 눌러 추가해 보세요!
-    </div>
+    <section id="charactersPage" class="app-page">
+      <div id="characterGrid" class="character-grid"></div>
+      <div id="emptyState" class="empty-state">
+        등록된 캐릭터가 없습니다. 상단의 '+ 캐릭터 추가' 버튼을 눌러 추가해 보세요!
+      </div>
+    </section>
+    <section id="boardPage" class="app-page" hidden>
+      <div id="boardSetupNotice" class="board-notice" hidden></div>
+      <div class="board-toolbar">
+        <h2 style="margin:0;">세팅 게시판</h2>
+        <button class="btn" onclick="openWritePage()">내 캐릭터 업로드</button>
+        <div class="board-filters">
+          <select id="boardCharacterFilter" onchange="loadBoard(1)"></select>
+          <input id="boardSearch" type="search" placeholder="제목 검색" onkeydown="if(event.key==='Enter') loadBoard(1)">
+          <button class="btn-action btn-edit-imprint" onclick="loadBoard(1)">검색</button>
+        </div>
+      </div>
+      <div id="boardList"></div>
+      <div id="boardPagination" class="pagination"></div>
+    </section>
+    <section id="postPage" class="app-page" hidden><div id="postDetail"></div></section>
+    <section id="writePage" class="app-page" hidden><div id="writePageContent"></div></section>
   </main>
+  </div>
+  </div>
 
   <!-- 캐릭터 추가 / 각인 편집 모달 -->
   <div id="charModal" class="modal-overlay">
@@ -739,12 +812,17 @@
 
       <div class="form-group" id="charTypeGroup">
         <label for="charType">타입</label>
-        <select id="charType">
+        <select id="charType" onchange="populateCharacterIdentity()">
           <option value="영술">영술</option>
           <option value="돌격">돌격</option>
           <option value="백타">백타</option>
           <option value="참술">참술</option>
         </select>
+      </div>
+
+      <div class="form-group" id="characterIdentityGroup">
+        <label for="characterIdentity">캐릭터</label>
+        <select id="characterIdentity"></select>
       </div>
 
       <div class="form-group" id="baseAtkGroup">
@@ -1092,11 +1170,52 @@
       "상태이상 피해 보너스"
     ];
 
+    const CHARACTER_OPTIONS_BY_TYPE = {
+      '영술': ['히츠가야 토시로', '아이젠 소스케', '우르키오라 시퍼(SR+)', '우르키오라 시퍼(SSR)', '기타'],
+      '돌격': ['마다라메 잇카쿠', '토센 카나메', '이치마루 긴', '쌍검 이치고', '네리엘 투 오델슈방크', '기타'],
+      '백타': ['요루이치', '소이퐁', '그림죠 재거잭(SR+)', '그림죠 재거잭(SSR)', '기타'],
+      '참술': ['만해 이치고', '자라키 켄파치', '내면의 호로(시로사키)', '기타']
+    };
+    const BOARD_API_URL = 'https://script.google.com/macros/s/AKfycbzcX391zIaY6Gd9Wa7U8aiqNhytEKa7sBH64r2vBxqnlchDIErLjdGXaP-bNcdmgv0LMQ/exec';
     let characters = JSON.parse(localStorage.getItem('bleach_characters')) || [];
+    let boardPage = 1;
+    let boardTotalPages = 1;
+    let editingPost = null;
+    let viewedPost = null;
+
+    function characterKeyFor(type, label) {
+      if (!label || label === '기타') return `${type || 'unknown'}_other`;
+      return `${type}_${label}`.replace(/[^a-zA-Z0-9가-힣]+/g, '_').replace(/^_|_$/g, '').toLowerCase();
+    }
+
+    function populateCharacterIdentity(selectedLabel) {
+      const type = document.getElementById('charType').value;
+      const select = document.getElementById('characterIdentity');
+      const labels = CHARACTER_OPTIONS_BY_TYPE[type] || ['기타'];
+      select.innerHTML = labels.map(label => `<option value="${label}">${label}</option>`).join('');
+      if (selectedLabel && labels.includes(selectedLabel)) select.value = selectedLabel;
+    }
+
+    function populateBoardCharacterFilter() {
+      const select = document.getElementById('boardCharacterFilter');
+      if (!select) return;
+      const current = select.value;
+      const options = ['<option value="">전체 캐릭터</option>'];
+      Object.entries(CHARACTER_OPTIONS_BY_TYPE).forEach(([type, labels]) => labels.forEach(label => {
+        const key = characterKeyFor(type, label);
+        options.push(`<option value="${key}">${type} · ${label}</option>`);
+      }));
+      select.innerHTML = options.join('');
+      select.value = current;
+    }
 
     buildCandyOptionInputs();
     buildSubOptionInputs();
+    populateCharacterIdentity();
+    populateBoardCharacterFilter();
     renderCharacters();
+    window.addEventListener('hashchange', handleRoute);
+    handleRoute();
 
     function buildCandyOptionInputs() {
       const candyKeys = Object.keys(CANDY_TABLE);
@@ -1155,7 +1274,9 @@
       document.getElementById('charNameGroup').style.display = 'block';
       document.getElementById('charTypeGroup').style.display = 'block';
       document.getElementById('baseAtkGroup').style.display = 'block';
+      document.getElementById('characterIdentityGroup').style.display = 'block';
       clearForm();
+      populateCharacterIdentity();
       document.getElementById('charModal').classList.add('active');
     }
 
@@ -1169,6 +1290,7 @@
       document.getElementById('charNameGroup').style.display = 'none';
       document.getElementById('charTypeGroup').style.display = 'none';
       document.getElementById('baseAtkGroup').style.display = 'none';
+      document.getElementById('characterIdentityGroup').style.display = 'none';
 
       clearForm();
 
@@ -1569,6 +1691,7 @@
 
       const name = document.getElementById('charName').value.trim();
       const type = document.getElementById('charType').value;
+      const characterLabel = document.getElementById('characterIdentity').value;
       const baseAtk = parseInt(document.getElementById('baseAtk').value, 10);
 
       if (!name) {
@@ -1592,6 +1715,8 @@
         id: Date.now(),
         name: name,
         type: type,
+        characterKey: characterKeyFor(type, characterLabel),
+        characterLabel: characterLabel,
         baseAtk: baseAtk,
         coreImprint: coreImprintData,
         imprint: buildImprintDataObject(),
@@ -2006,6 +2131,216 @@
       const expectedDmg = Math.floor(normalDmg * (1 - cappedCritRate) + critDmg * cappedCritRate);
 
       return { normalDmg, critDmg, expectedDmg };
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+    }
+
+    function boardConfigured() {
+      return /^https:\/\/script\.google\.com\//.test(BOARD_API_URL);
+    }
+
+    async function boardApi(action, data = {}, method = 'GET') {
+      if (!boardConfigured()) throw new Error('게시판 API 주소가 설정되지 않았습니다.');
+      if (method === 'GET') {
+        const query = new URLSearchParams({ action, ...data });
+        const response = await fetch(`${BOARD_API_URL}?${query.toString()}`);
+        return response.json();
+      }
+      const response = await fetch(BOARD_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...data })
+      });
+      return response.json();
+    }
+
+    function navigateTo(route) {
+      window.location.hash = route === 'characters' ? '' : route;
+    }
+
+    function handleRoute() {
+      const hash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+      const pageIds = ['charactersPage', 'boardPage', 'postPage', 'writePage'];
+      pageIds.forEach(id => document.getElementById(id).hidden = true);
+      document.getElementById('navCharacters').classList.remove('active');
+      document.getElementById('navBoard').classList.remove('active');
+      document.getElementById('addCharacterButton').style.display = 'none';
+
+      if (hash.startsWith('post=')) {
+        document.getElementById('postPage').hidden = false;
+        document.getElementById('navBoard').classList.add('active');
+        openBoardPost(hash.slice(5));
+      } else if (hash === 'write') {
+        document.getElementById('writePage').hidden = false;
+        document.getElementById('navBoard').classList.add('active');
+        renderWritePage();
+      } else if (hash === 'board') {
+        document.getElementById('boardPage').hidden = false;
+        document.getElementById('navBoard').classList.add('active');
+        loadBoard(boardPage);
+      } else {
+        document.getElementById('charactersPage').hidden = false;
+        document.getElementById('navCharacters').classList.add('active');
+        document.getElementById('addCharacterButton').style.display = '';
+      }
+    }
+
+    async function loadBoard(page = 1) {
+      const notice = document.getElementById('boardSetupNotice');
+      const list = document.getElementById('boardList');
+      const pagination = document.getElementById('boardPagination');
+      if (!boardConfigured()) {
+        notice.hidden = false;
+        notice.textContent = '게시판 연결 전입니다. index.html의 BOARD_API_URL에 배포한 Google Apps Script 웹 앱 주소를 넣으면 게시글을 불러올 수 있습니다.';
+        list.innerHTML = '';
+        pagination.innerHTML = '';
+        return;
+      }
+      notice.hidden = true;
+      list.innerHTML = '<div class="board-empty">게시글을 불러오는 중...</div>';
+      try {
+        const result = await boardApi('list', {
+          page,
+          characterKey: document.getElementById('boardCharacterFilter').value,
+          search: document.getElementById('boardSearch').value.trim()
+        });
+        if (!result.ok) throw new Error(result.error || '게시글을 불러오지 못했습니다.');
+        boardPage = result.page || page;
+        boardTotalPages = result.totalPages || 1;
+        renderBoardList(result.posts || []);
+        pagination.innerHTML = Array.from({ length: boardTotalPages }, (_, index) => {
+          const pageNum = index + 1;
+          return `<button class="btn-action ${pageNum === boardPage ? 'btn-calc' : 'btn-edit-imprint'}" onclick="loadBoard(${pageNum})">${pageNum}</button>`;
+        }).join('');
+      } catch (error) {
+        list.innerHTML = `<div class="board-empty">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function renderBoardList(posts) {
+      const list = document.getElementById('boardList');
+      if (!posts.length) {
+        list.innerHTML = '<div class="board-empty">아직 게시글이 없습니다.</div>';
+        return;
+      }
+      list.innerHTML = `<div class="board-list">${posts.map(post => `
+        <button class="board-row" onclick="navigateTo('post=${encodeURIComponent(post.id)}')">
+          <span class="board-title">${escapeHtml(post.title)}</span>
+          <span class="board-meta">${escapeHtml(post.nickname)}</span>
+          <span class="board-meta">${escapeHtml(post.characterLabel || '미지정')} · ${escapeHtml((post.createdAt || '').slice(0, 10))}</span>
+        </button>`).join('')}</div>`;
+    }
+
+    async function openBoardPost(id) {
+      const detail = document.getElementById('postDetail');
+      if (!boardConfigured()) { detail.innerHTML = '<div class="board-notice">게시판 API 주소가 아직 설정되지 않았습니다.</div>'; return; }
+      detail.innerHTML = '<div class="board-empty">게시글을 불러오는 중...</div>';
+      try {
+        const result = await boardApi('post', { id });
+        if (!result.ok) throw new Error(result.error || '게시글을 찾을 수 없습니다.');
+        const post = result.post;
+        viewedPost = post;
+        const video = post.youtubeVideoId ? `<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(post.youtubeVideoId)}" allowfullscreen></iframe></div>` : '';
+        detail.innerHTML = `<article class="post-card">
+          <button class="btn-action btn-edit-imprint" onclick="navigateTo('board')">← 목록</button>
+          <div class="post-heading"><div><h2>${escapeHtml(post.title)}</h2><p class="board-meta">${escapeHtml(post.nickname)} · ${escapeHtml(post.characterLabel || '미지정')} · ${escapeHtml(post.createdAt || '')}</p></div>
+          <div class="post-actions"><button class="btn-action btn-calc" onclick="saveCurrentPostCharacter()">내 캐릭터에 저장</button><button class="btn-action btn-edit-imprint" onclick="openEditCurrentPost()">수정</button><button class="btn-action btn-attack" onclick="deleteCurrentBoardPost()">삭제</button></div></div>
+          <div class="post-description">${escapeHtml(post.description || '')}</div>${video}
+          <div id="readonlyCharacter"></div>
+        </article>`;
+        renderReadOnlyCharacter(post.characterData);
+      } catch (error) { detail.innerHTML = `<div class="board-empty">${escapeHtml(error.message)}</div>`; }
+    }
+
+    function renderReadOnlyCharacter(char) {
+      const mount = document.getElementById('readonlyCharacter');
+      if (!char) { mount.innerHTML = ''; return; }
+      const stats = calculateFinalStats(char);
+      const attacks = (char.attackList || []).map(atk => `<div class="attack-item"><span><strong>[${escapeHtml(atk.type)}]</strong> ${escapeHtml(atk.name)} (${Number(atk.val || 0).toLocaleString()}%)</span></div>`).join('');
+      const buffs = (char.buffList || []).map(buff => `<div class="buff-item"><span>⚡ ${escapeHtml(buff.type)} +${escapeHtml(buff.val)}% (${escapeHtml(buff.name)})</span></div>`).join('');
+      const imprint = char.imprint ? [1, 2, 3].map(slotNum => {
+        const slot = char.imprint[`slot${slotNum}`];
+        if (!slot) return '';
+        const candy = slot.candy ? `<div class="candy-text">★ 별사탕: ${escapeHtml(slot.candy.optName)} (${escapeHtml(slot.candy.desc)})</div>` : '';
+        const subs = (slot.subStats || []).map(sub => `<div class="sub-stat-item">• ${escapeHtml(formatOptionValue(sub.optName, sub.optVal, sub.isPercent))}</div>`).join('');
+        return `<div class="imprint-slot-card"><div class="imprint-slot-header"><span>${slotNum}각인 (${escapeHtml(slot.level)}렙)</span><span class="fixed-stat">+${Number(slot.fixedVal || 0).toLocaleString()}</span></div><div class="imprint-main-text">${escapeHtml(formatOptionValue(slot.optName, slot.optVal, slot.isPercent))}</div>${candy}<div class="sub-stat-list">${subs}</div></div>`;
+      }).join('') : '';
+      mount.innerHTML = `<div class="character-card readonly-card"><div class="card-header"><span class="character-name">${escapeHtml(char.name)}</span><span class="type-badge">${escapeHtml(char.type)}</span></div>
+        <div class="final-stats-box"><div class="final-stats-title">📊 최종 종합 스탯</div><div class="final-stats-grid"><div class="stat-item highlight"><span>최종 공격력</span><span class="val">${Math.round(stats.finalAtk).toLocaleString()}</span></div><div class="stat-item"><span>치명타율</span><span class="val">${stats.critRate.toFixed(1)}%</span></div><div class="stat-item"><span>치명타 피해</span><span class="val">${stats.critDmg.toFixed(1)}%</span></div></div></div>
+        ${attacks ? `<div class="attack-data-box"><div class="attack-title">⚔️ 등록된 공격 목록</div>${attacks}</div>` : ''}
+        ${buffs ? `<div class="buff-data-box"><div class="buff-title">⚡ 적용 버프 목록</div>${buffs}</div>` : ''}
+        ${imprint ? `<div class="imprint-box"><div class="imprint-title">각인 설정</div>${imprint}</div>` : ''}</div>`;
+    }
+
+    function openWritePage() {
+      if (!characters.length) { alert('업로드할 저장된 캐릭터를 먼저 추가해 주세요.'); return; }
+      editingPost = null;
+      navigateTo('write');
+    }
+
+    function renderWritePage() {
+      const content = document.getElementById('writePageContent');
+      const selectedId = editingPost?.characterData?.id ?? characters[0]?.id;
+      content.innerHTML = `<form class="write-form" onsubmit="submitBoardPost(event)"><h2 style="margin:0;">${editingPost ? '게시글 수정' : '내 캐릭터 업로드'}</h2>
+        <label>공유할 캐릭터 <select id="postCharacter">${characters.map(char => `<option value="${char.id}" ${char.id === selectedId ? 'selected' : ''}>${escapeHtml(char.name)} (${escapeHtml(char.characterLabel || '미지정')})</option>`).join('')}</select></label>
+        <label>제목 <input id="postTitle" required maxlength="80" value="${escapeHtml(editingPost?.title || '')}"></label>
+        <div class="form-row"><label>닉네임 <input id="postNickname" required maxlength="30" value="${escapeHtml(editingPost?.nickname || '')}"></label><label>수정·삭제 비밀번호 <input id="postPassword" type="password" required minlength="4" maxlength="100"></label></div>
+        <label>설명 <textarea id="postDescription" maxlength="5000">${escapeHtml(editingPost?.description || '')}</textarea></label>
+        <label>유튜브 링크 (선택) <input id="postYoutube" type="url" placeholder="https://www.youtube.com/watch?v=..." value="${editingPost?.youtubeVideoId ? `https://youtu.be/${escapeHtml(editingPost.youtubeVideoId)}` : ''}"></label>
+        <p class="write-help">캐릭터의 현재 세팅 전체가 함께 업로드됩니다. 비밀번호는 작성자만 수정·삭제할 때 사용합니다.</p>
+        <div class="post-actions"><button type="button" class="btn-action btn-edit-imprint" onclick="navigateTo('board')">취소</button><button class="btn" type="submit">${editingPost ? '수정 저장' : '게시하기'}</button></div></form>`;
+    }
+
+    function youtubeIdFrom(value) {
+      if (!value) return '';
+      const match = value.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+      return match ? match[1] : '';
+    }
+
+    async function submitBoardPost(event) {
+      event.preventDefault();
+      if (!boardConfigured()) { alert('먼저 BOARD_API_URL을 설정해 주세요.'); return; }
+      const char = characters.find(item => String(item.id) === document.getElementById('postCharacter').value) || editingPost?.characterData;
+      const youtubeVideoId = youtubeIdFrom(document.getElementById('postYoutube').value.trim());
+      if (document.getElementById('postYoutube').value.trim() && !youtubeVideoId) { alert('인식할 수 있는 유튜브 링크를 입력해 주세요.'); return; }
+      const payload = { title: document.getElementById('postTitle').value.trim(), nickname: document.getElementById('postNickname').value.trim(), password: document.getElementById('postPassword').value, description: document.getElementById('postDescription').value.trim(), youtubeVideoId, characterKey: char.characterKey || characterKeyFor(char.type, char.characterLabel || '기타'), characterLabel: char.characterLabel || '미지정', characterData: char };
+      if (!payload.title || !payload.nickname || !payload.password) return;
+      try {
+        const result = await boardApi(editingPost ? 'update' : 'create', editingPost ? { ...payload, id: editingPost.id } : payload, 'POST');
+        if (!result.ok) throw new Error(result.error || '저장하지 못했습니다.');
+        alert(editingPost ? '게시글을 수정했습니다.' : '게시글을 올렸습니다.');
+        editingPost = null;
+        navigateTo('board');
+      } catch (error) { alert(error.message); }
+    }
+
+    function savePostCharacter(post) {
+      if (!post?.characterData) return;
+      const copy = JSON.parse(JSON.stringify(post.characterData));
+      copy.id = Date.now();
+      copy.name = `${copy.name} (게시판)`;
+      characters.push(copy);
+      localStorage.setItem('bleach_characters', JSON.stringify(characters));
+      renderCharacters();
+      alert('내 저장된 캐릭터에 추가했습니다.');
+    }
+
+    function saveCurrentPostCharacter() { savePostCharacter(viewedPost); }
+
+    function openEditPost(post) { editingPost = post; navigateTo('write'); }
+    function openEditCurrentPost() { if (viewedPost) openEditPost(viewedPost); }
+    function deleteCurrentBoardPost() { if (viewedPost) deleteBoardPost(viewedPost.id); }
+
+    async function deleteBoardPost(id) {
+      const password = prompt('게시글을 삭제하려면 비밀번호를 입력해 주세요.');
+      if (!password) return;
+      try {
+        const result = await boardApi('delete', { id, password }, 'POST');
+        if (!result.ok) throw new Error(result.error || '삭제하지 못했습니다.');
+        alert('게시글을 삭제했습니다.'); navigateTo('board');
+      } catch (error) { alert(error.message); }
     }
 
     function renderCharacters() {
